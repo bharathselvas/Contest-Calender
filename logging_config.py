@@ -28,6 +28,8 @@ def setup_logging() -> None:
     for handler in root_logger.handlers[:]:
         root_logger.removeHandler(handler)
 
+    handler = logging.StreamHandler()
+
     formatter: logging.Formatter
     if settings.log_format.lower() == "json":
         formatter = jsonlogger.JsonFormatter(
