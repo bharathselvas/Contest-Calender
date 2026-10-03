@@ -1,5 +1,36 @@
+# Python
 __pycache__/
 *.pyc
-.env
-.vercel/
+*.pyo
+*.pyd
+.Python
 venv/
+.env
+*.egg-info/
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Testing
+.coverage
+htmlcov/
+.pytest_cache/
+.tox/
+
+# Vercel
+.vercel/
+
+# Cache
+.cache/
+
+# Type checking
+.mypy_cache/
+
+# OS
+.DS_Store
+Thumbs.db
