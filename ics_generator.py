@@ -5,7 +5,12 @@ Contest = dict[str, Any]
 
 
 def escape(text: str) -> str:
-    return text.replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;").replace("\n", "\\n")
+    return (
+        text.replace("\\", "\\\\")
+        .replace(",", "\\,")
+        .replace(";", "\\;")
+        .replace("\n", "\\n")
+    )
 
 
 def generate_ics(contests: list[Contest], _timezone_str: str = "UTC") -> str:

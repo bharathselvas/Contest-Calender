@@ -49,7 +49,9 @@ def check_rate_limit(platform: str) -> bool:
     if platform not in _rate_limit_buckets:
         _rate_limit_buckets[platform] = []
 
-    _rate_limit_buckets[platform] = [t for t in _rate_limit_buckets[platform] if t > minute_ago]
+    _rate_limit_buckets[platform] = [
+        t for t in _rate_limit_buckets[platform] if t > minute_ago
+    ]
 
     if len(_rate_limit_buckets[platform]) >= settings.rate_limit_per_minute:
         return False
@@ -118,11 +120,8 @@ async def add_security_headers(
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["X-XSS-Protection"] = "1; mode=block"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    response.headers[
-        "Content-Security-Policy"
-    ] = (
-        "default-src 'self'; script-src 'self'; "
-        "style-src 'self' 'unsafe-inline'"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; script-src 'self'; " "style-src 'self' 'unsafe-inline'"
     )
     return response
 
@@ -197,7 +196,9 @@ async def get_calendar(
     start = time.time()
     cid = get_correlation_id()
 
-    platform_filter = [p.strip() for p in platforms.split(",") if p.strip()] if platforms else None
+    platform_filter = (
+        [p.strip() for p in platforms.split(",") if p.strip()] if platforms else None
+    )
 
     async with get_cache() as cache:  # type: CacheBackend
         cached = await cache.get("contests")
@@ -217,7 +218,11 @@ async def get_calendar(
     duration_ms = int((time.time() - start) * 1000)
     logger.info(
         "Served calendar",
-        extra={"correlation_id": cid, "count": len(contests), "duration_ms": duration_ms},
+        extra={
+            "correlation_id": cid,
+            "count": len(contests),
+            "duration_ms": duration_ms,
+        },
     )
 
     return Response(

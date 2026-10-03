@@ -61,7 +61,13 @@ class TestICSGenerator:
                 "platform": "A",
                 "url": "a",
             },
-            {"title": "Earlier", "start_time": now, "duration": 3600, "platform": "B", "url": "b"},
+            {
+                "title": "Earlier",
+                "start_time": now,
+                "duration": 3600,
+                "platform": "B",
+                "url": "b",
+            },
         ]
         ics = generate_ics(contests)
         earlier_idx = ics.index("SUMMARY:Earlier")
