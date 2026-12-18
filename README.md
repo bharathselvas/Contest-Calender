@@ -21,7 +21,9 @@ Pick one feed and add it to your calendar app as a **subscription** (not a one-t
 https://contest-calender-ndxt.onrender.com/contests.ics
 ```
 
-[**➕ Add to Google Calendar**](https://calendar.google.com/calendar/r?cid=webcal://contest-calender-ndxt.onrender.com/contests.ics) · [**➕ Apple Calendar / Outlook**](webcal://contest-calender-ndxt.onrender.com/contests.ics) · [**👀 View in browser**](https://contest-calender-ndxt.onrender.com/calendar) · [**⬇️ Download .ics**](https://contest-calender-ndxt.onrender.com/contests.ics)
+[**➕ Add to Google Calendar**](https://calendar.google.com/calendar/r?cid=webcal://contest-calender-ndxt.onrender.com/contests.ics) · [**👀 View in browser**](https://contest-calender-ndxt.onrender.com/calendar) · [**⬇️ Download .ics**](https://contest-calender-ndxt.onrender.com/contests.ics)
+
+Apple Calendar / Outlook: paste `webcal://contest-calender-ndxt.onrender.com/contests.ics` into your browser's address bar to open it as a subscription.
 
 ### Option 2: Static .ics on GitHub (always on)
 
