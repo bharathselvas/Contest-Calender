@@ -1,14 +1,13 @@
 import asyncio
+import html
 import logging
+import re
 import time
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
-if TYPE_CHECKING:
-    from cache import CacheBackend  # noqa: F401
-
-from fastapi import FastAPI, Query, Request, Response
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
@@ -22,7 +21,7 @@ from fetchers import (
     fetch_hackerearth,
     fetch_leetcode,
 )
-from ics_generator import generate_ics
+from ics_generator import generate_ics, is_valid_timezone
 from logging_config import get_correlation_id, set_correlation_id, setup_logging
 
 setup_logging()
@@ -61,19 +60,21 @@ def check_rate_limit(platform: str) -> bool:
 
 
 async def fetch_all() -> list[dict[str, Any]]:
+    names: list[str] = []
     tasks = []
     for name, fn in FETCHERS:
         if not check_rate_limit(name):
             logger.warning("Rate limit exceeded for %s", name)
             continue
+        names.append(name)
         tasks.append(fn())
 
     results = await asyncio.gather(*tasks, return_exceptions=True)
 
     contests: list[dict[str, Any]] = []
     platform_counts: dict[str, int] = {}
-    for (name, _), r in zip(FETCHERS, results, strict=False):
-        if isinstance(r, Exception):
+    for name, r in zip(names, results, strict=True):
+        if isinstance(r, BaseException):
             logger.warning("%s fetcher failed: %s", name, r)
             platform_counts[name] = 0
             continue
@@ -88,6 +89,23 @@ async def fetch_all() -> list[dict[str, Any]]:
         extra={"platform_counts": platform_counts, "total": len(contests)},
     )
     return contests
+
+
+CONTESTS_CACHE_KEY = "contests"
+
+
+async def get_contests() -> list[dict[str, Any]]:
+    """Return contests from the cache, fetching and storing them on a miss."""
+    async with get_cache() as cache:
+        cached = await cache.get(CONTESTS_CACHE_KEY)
+        if cached:
+            logger.info("Cache hit")
+            return list(cached)
+        contests = await fetch_all()
+        if contests:
+            await cache.set(CONTESTS_CACHE_KEY, contests, settings.cache_ttl)
+        logger.info("Cache miss, fetched fresh")
+        return contests
 
 
 @asynccontextmanager
@@ -126,11 +144,19 @@ async def add_security_headers(
     return response
 
 
+_CORRELATION_ID_RE = re.compile(r"[A-Za-z0-9-]{1,64}")
+
+
 @app.middleware("http")
 async def add_correlation_id(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
-    cid = request.headers.get("X-Correlation-ID", get_correlation_id())
+    header_cid = request.headers.get("X-Correlation-ID", "")
+    if _CORRELATION_ID_RE.fullmatch(header_cid):
+        cid = header_cid
+    else:
+        set_correlation_id("")
+        cid = get_correlation_id()
     set_correlation_id(cid)
     response = await call_next(request)
     response.headers["X-Correlation-ID"] = cid
@@ -144,23 +170,32 @@ class HealthResponse(BaseModel):
     latency_ms: int
 
 
+HEALTH_PLATFORM_TIMEOUT = 8.0
+
+
+async def _check_platform(fn: Callable[[], Awaitable[Any]]) -> str:
+    try:
+        await asyncio.wait_for(fn(), timeout=HEALTH_PLATFORM_TIMEOUT)
+    except Exception:
+        return "down"
+    return "up"
+
+
 @app.get("/health", response_model=HealthResponse)
-async def health() -> HealthResponse:
+async def health(
+    deep: bool = Query(False, description="Also query every platform (slow)"),
+) -> HealthResponse:
+    """Liveness plus cache check. Platforms are only queried with ?deep=true,
+    in parallel and outside the request rate limiter."""
     start = time.time()
     checks: dict[str, str] = {}
 
-    async with get_cache() as cache:  # type: "CacheBackend"
+    async with get_cache() as cache:
         checks["cache"] = "up" if await cache.health_check() else "down"
 
-    for name, fn in FETCHERS:
-        try:
-            if not check_rate_limit(name):
-                checks[name] = "rate_limited"
-                continue
-            await asyncio.wait_for(fn(), timeout=5.0)
-            checks[name] = "up"
-        except Exception:
-            checks[name] = "down"
+    if deep:
+        statuses = await asyncio.gather(*(_check_platform(fn) for _, fn in FETCHERS))
+        checks.update(zip(PLATFORM_NAMES, statuses, strict=True))
 
     all_up = all(v == "up" for v in checks.values())
     latency_ms = int((time.time() - start) * 1000)
@@ -196,22 +231,15 @@ async def get_calendar(
     start = time.time()
     cid = get_correlation_id()
 
-    platform_filter = (
-        [p.strip() for p in platforms.split(",") if p.strip()] if platforms else None
-    )
+    platform_filter = {p.strip().lower() for p in platforms.split(",") if p.strip()}
 
-    async with get_cache() as cache:  # type: CacheBackend
-        cached = await cache.get("contests")
-        if cached:
-            contests = cached
-            logger.info("Cache hit", extra={"correlation_id": cid})
-        else:
-            contests = await fetch_all()
-            await cache.set("contests", contests, settings.cache_ttl)
-            logger.info("Cache miss, fetched fresh", extra={"correlation_id": cid})
+    if not is_valid_timezone(timezone):
+        raise HTTPException(status_code=400, detail=f"Unknown timezone: {timezone}")
+
+    contests = await get_contests()
 
     if platform_filter:
-        contests = [c for c in contests if c["platform"] in platform_filter]
+        contests = [c for c in contests if c["platform"].lower() in platform_filter]
 
     ics = generate_ics(contests, timezone)
 
@@ -245,23 +273,23 @@ HTML_TEMPLATE = """
     <title>Contest Calendar</title>
     <style>
         * {{ box-sizing: border-box; margin: 0; padding: 0; }}
-        body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; max-width: 900px; margin: 0 auto; padding: 2rem; background: #fafafa; }}  # noqa: E501
+        body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; max-width: 900px; margin: 0 auto; padding: 2rem; background: #fafafa; }}
         h1 {{ color: #1a1a2e; margin-bottom: 0.5rem; }}
         .subtitle {{ color: #666; margin-bottom: 2rem; }}
         .controls {{ margin-bottom: 1.5rem; display: flex; gap: 1rem; flex-wrap: wrap; }}
-        .btn {{ padding: 0.5rem 1rem; background: #1a1a2e; color: white; border: none; border-radius: 4px; cursor: pointer; text-decoration: none; display: inline-block; }}  # noqa: E501
+        .btn {{ padding: 0.5rem 1rem; background: #1a1a2e; color: white; border: none; border-radius: 4px; cursor: pointer; text-decoration: none; display: inline-block; }}
         .btn:hover {{ background: #16213e; }}
         .btn.secondary {{ background: #e94560; }}
-        table {{ width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }}  # noqa: E501
+        table {{ width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }}
         th, td {{ padding: 1rem; text-align: left; border-bottom: 1px solid #eee; }}
         th {{ background: #1a1a2e; color: white; font-weight: 600; }}
         tr:hover {{ background: #f5f5f5; }}
         .platform {{ font-weight: 600; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.875rem; }}
-        .platform-codeforces {{ background: #1f8acb; color: white; }}  # noqa: E501
-        .platform-atcoder {{ background: #00a8e8; color: white; }}  # noqa: E501
-        .platform-leetcode {{ background: #f5a623; color: white; }}  # noqa: E501
-        .platform-codechef {{ background: #5b4638; color: white; }}  # noqa: E501
-        .platform-hackerearth {{ background: #3d1b5a; color: white; }}  # noqa: E501
+        .platform-codeforces {{ background: #1f8acb; color: white; }}
+        .platform-atcoder {{ background: #00a8e8; color: white; }}
+        .platform-leetcode {{ background: #f5a623; color: white; }}
+        .platform-codechef {{ background: #5b4638; color: white; }}
+        .platform-hackerearth {{ background: #3d1b5a; color: white; }}
         .time {{ font-family: monospace; color: #333; }}
         .title {{ font-weight: 500; }}
         .duration {{ color: #666; font-size: 0.875rem; }}
@@ -278,22 +306,31 @@ HTML_TEMPLATE = """
         <a href="/health" class="btn secondary">🏥 Health Check</a>
     </div>
     {table_html}
-    <footer>Data cached for {cache_ttl}s | <a href="https://github.com/your-repo/contest-calendar" target="_blank">Source</a></footer>  # noqa: E501
+    <footer>Data cached for {cache_ttl}s | <a href="https://github.com/your-repo/contest-calendar" target="_blank">Source</a></footer>
 </body>
 </html>
 """
 
 
-def _format_contest_row(c: dict) -> str:
+def _format_contest_row(c: dict[str, Any]) -> str:
     start_str = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(c["start_time"]))
     hours = c["duration"] // 3600
     minutes = (c["duration"] % 3600) // 60
-    platform_cls = c["platform"].lower()
+    platform = html.escape(str(c["platform"]))
+    platform_cls = re.sub(r"[^a-z0-9-]", "", str(c["platform"]).lower())
+    title = html.escape(str(c["title"]))
+    url = str(c["url"])
+    if url.lower().startswith(("https://", "http://")):
+        title_html = (
+            f'<a href="{html.escape(url, quote=True)}" target="_blank" '
+            f'rel="noopener noreferrer">{title}</a>'
+        )
+    else:
+        title_html = title
     return (
         f'<tr><td><span class="platform platform-{platform_cls}">'
-        f'{c["platform"]}</span></td>'
-        f'<td class="title"><a href="{c["url"]}" target="_blank">'
-        f'{c["title"]}</a></td>'
+        f"{platform}</span></td>"
+        f'<td class="title">{title_html}</td>'
         f'<td class="time">{start_str}</td>'
         f'<td class="duration">{hours}h {minutes}m</td></tr>'
     )
@@ -301,9 +338,7 @@ def _format_contest_row(c: dict) -> str:
 
 @app.get("/calendar", response_class=HTMLResponse)
 async def web_ui() -> HTMLResponse:
-    async with get_cache() as cache:  # type: CacheBackend
-        cached = await cache.get("contests")
-        contests = cached if cached else await fetch_all()
+    contests = await get_contests()
 
     now = time.time()
     upcoming = [c for c in contests if c["start_time"] > now][:50]

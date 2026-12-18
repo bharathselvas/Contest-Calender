@@ -7,7 +7,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Any
 
-from upstash_redis import Redis
+from upstash_redis.asyncio import Redis
 
 from config import settings
 
@@ -49,51 +49,62 @@ class MemoryCache(CacheBackend):
 
 
 class UpstashCache(CacheBackend):
-    """Upstash Redis cache backend."""
+    """Upstash Redis cache backend (async client, so it never blocks the loop).
 
-    def __init__(self) -> None:
+    If Upstash fails, reads and writes go to an in-memory cache instead.
+    """
+
+    def __init__(self, fallback: CacheBackend) -> None:
         if not settings.upstash_redis_rest_url or not settings.upstash_redis_rest_token:
             raise ValueError("Upstash credentials not configured")
         self._client = Redis(
             url=settings.upstash_redis_rest_url,
             token=settings.upstash_redis_rest_token,
         )
+        self._fallback = fallback
 
     async def get(self, key: str) -> Any | None:
         try:
-            data = self._client.get(key)
-            if data:
-                return json.loads(data)
+            data = await self._client.get(key)
         except Exception as e:
-            logger.warning("Upstash cache get failed: %s", e)
-        return None
+            logger.warning("Upstash cache get failed, using memory: %s", e)
+            return await self._fallback.get(key)
+        return json.loads(data) if data else None
 
     async def set(self, key: str, value: Any, ttl: int) -> None:
         try:
-            self._client.set(key, json.dumps(value), ex=ttl)
+            await self._client.set(key, json.dumps(value), ex=ttl)
         except Exception as e:
-            logger.warning("Upstash cache set failed: %s", e)
+            logger.warning("Upstash cache set failed, using memory: %s", e)
+            await self._fallback.set(key, value, ttl)
 
     async def health_check(self) -> bool:
         try:
-            result = self._client.ping()
-            return bool(result)
+            return bool(await self._client.ping())
         except Exception:
             return False
 
 
-@asynccontextmanager
-async def get_cache() -> AsyncGenerator[CacheBackend, None]:
-    """Get the appropriate cache backend."""
-    if settings.upstash_redis_rest_url and settings.upstash_redis_rest_token:
+_memory_cache = MemoryCache()
+_upstash_cache: UpstashCache | None = None
+
+
+def _get_backend() -> CacheBackend:
+    """Return the process-wide cache backend, creating it once."""
+    global _upstash_cache  # noqa: PLW0603
+    if not (settings.upstash_redis_rest_url and settings.upstash_redis_rest_token):
+        return _memory_cache
+    if _upstash_cache is None:
         try:
-            cache = UpstashCache()
-            if await cache.health_check():
-                logger.info("Using Upstash Redis cache")
-                yield cache
-                return
+            _upstash_cache = UpstashCache(fallback=_memory_cache)
+            logger.info("Using Upstash Redis cache")
         except Exception as e:
             logger.warning("Upstash cache unavailable, falling back to memory: %s", e)
+            return _memory_cache
+    return _upstash_cache
 
-    logger.info("Using in-memory cache")
-    yield MemoryCache()
+
+@asynccontextmanager
+async def get_cache() -> AsyncGenerator[CacheBackend, None]:
+    """Get the shared cache backend."""
+    yield _get_backend()
