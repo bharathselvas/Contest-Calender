@@ -1,0 +1,262 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Contest Calendar//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Programming Contests
+X-WR-TIMEZONE:UTC
+BEGIN:VEVENT
+UID:leetcode-c33ac3305555e583@contest-calendar
+DTSTAMP:20261218T140451Z
+SUMMARY:Biweekly Contest 198
+DTSTART:20261219T143000Z
+DTEND:20261219T160000Z
+DESCRIPTION:Platform: LeetCode\nLink: https://leetcode.com/contest/biweekly
+ -contest-198
+URL:https://leetcode.com/contest/biweekly-contest-198
+END:VEVENT
+BEGIN:VEVENT
+UID:leetcode-7de9da77474bae17@contest-calendar
+DTSTAMP:20261218T140451Z
+SUMMARY:Weekly Contest 533
+DTSTART:20261220T023000Z
+DTEND:20261220T040000Z
+DESCRIPTION:Platform: LeetCode\nLink: https://leetcode.com/contest/weekly-c
+ ontest-533
+URL:https://leetcode.com/contest/weekly-contest-533
+END:VEVENT
+BEGIN:VEVENT
+UID:codeforces-18eb469e17af3f9e@contest-calendar
+DTSTAMP:20261218T140451Z
+SUMMARY:2026-2027 ICPC\, SWERC (Unrated\, Online Mirror\, ICPC Rules\, Team
+ s Preferred)
+DTSTART:20261220T090500Z
+DTEND:20261220T140500Z
+DESCRIPTION:Platform: Codeforces\nLink: https://codeforces.com/contest/2299
+URL:https://codeforces.com/contest/2299
+END:VEVENT
+BEGIN:VEVENT
+UID:atcoder-e7f2adc4f212a4d5@contest-calendar
+DTSTAMP:20261218T140451Z
+SUMMARY:Ⓐ◉UNIQUE VISION Programming Contest 2026 (ChristmasAtCoder Begi
+ nner Contest 489)
+DTSTART:20261220T120000Z
+DTEND:20261220T134000Z
+DESCRIPTION:Platform: AtCoder\nLink: https://atcoder.jp/contests/abc489
+URL:https://atcoder.jp/contests/abc489
+END:VEVENT
+BEGIN:VEVENT
+UID:codechef-c07107168e8a7ab8@contest-calendar
+DTSTAMP:20261218T140451Z
+SUMMARY:Monday Munch - DSA Challenge 034 (Rated)
+DTSTART:20261221T133000Z
+DTEND:20261221T163000Z
+DESCRIPTION:Platform: CodeChef\nLink: https://www.codechef.com/DSAMONDAY034
+URL:https://www.codechef.com/DSAMONDAY034
+END:VEVENT
+BEGIN:VEVENT
+UID:codeforces-48c869231364c951@contest-calendar
+DTSTAMP:20261218T140451Z
+SUMMARY:Codeforces Round 1142 (Div. 1)
+DTSTART:20261222T143500Z
+DTEND:20261222T173500Z
+DESCRIPTION:Platform: Codeforces\nLink: https://codeforces.com/contest/2302
+URL:https://codeforces.com/contest/2302
+END:VEVENT
+BEGIN:VEVENT
+UID:codeforces-66e89507decc86d4@contest-calendar
+DTSTAMP:20261218T140451Z
+SUMMARY:Codeforces Round 1142 (Div. 2)
+DTSTART:20261222T143500Z
+DTEND:20261222T173500Z
+DESCRIPTION:Platform: Codeforces\nLink: https://codeforces.com/contest/2303
+URL:https://codeforces.com/contest/2303
+END:VEVENT
+BEGIN:VEVENT
+UID:codeforces-1bc9733a9e777006@contest-calendar
+DTSTAMP:20261218T140451Z
+SUMMARY:Codeforces Round 1142 (Div. 3)
+DTSTART:20261222T143500Z
+DTEND:20261222T173500Z
+DESCRIPTION:Platform: Codeforces\nLink: https://codeforces.com/contest/2304
+URL:https://codeforces.com/contest/2304
+END:VEVENT
+BEGIN:VEVENT
+UID:codechef-16f85997287181ea@contest-calendar
+DTSTAMP:20261218T140451Z
+SUMMARY:Starters 270
+DTSTART:20261223T143000Z
+DTEND:20261223T163000Z
+DESCRIPTION:Platform: CodeChef\nLink: https://www.codechef.com/START270
+URL:https://www.codechef.com/START270
+END:VEVENT
+BEGIN:VEVENT
+UID:codeforces-da1db8d871659a36@contest-calendar
+DTSTAMP:20261218T140451Z
+SUMMARY:Codeforces Round 1143 (Div. 3)
+DTSTART:20261224T143500Z
+DTEND:20261224T170500Z
+DESCRIPTION:Platform: Codeforces\nLink: https://codeforces.com/contest/2305
+URL:https://codeforces.com/contest/2305
+END:VEVENT
+BEGIN:VEVENT
+UID:atcoder-46ffa8250182389f@contest-calendar
+DTSTAMP:20261218T140451Z
+SUMMARY:Ⓗ◉AtCoder Heuristic Contest 076
+DTSTART:20261226T060000Z
+DTEND:20261226T100000Z
+DESCRIPTION:Platform: AtCoder\nLink: https://atcoder.jp/contests/ahc076
+URL:https://atcoder.jp/contests/ahc076
+END:VEVENT
+BEGIN:VEVENT
+UID:atcoder-a68766f346b4362a@contest-calendar
+DTSTAMP:20261218T140451Z
+SUMMARY:Ⓐ◉AtCoder Goods Programming Contest (AtCoder Beginner Contest 4
+ 90)
+DTSTART:20261226T120000Z
+DTEND:20261226T134000Z
+DESCRIPTION:Platform: AtCoder\nLink: https://atcoder.jp/contests/abc490
+URL:https://atcoder.jp/contests/abc490
+END:VEVENT
+BEGIN:VEVENT
+UID:codeforces-8c2a3093fa94047f@contest-calendar
+DTSTAMP:20261218T140451Z
+SUMMARY:Codeforces Round 1144 (Div. 2)
+DTSTART:20261226T143500Z
+DTEND:20261226T163500Z
+DESCRIPTION:Platform: Codeforces\nLink: https://codeforces.com/contest/2300
+URL:https://codeforces.com/contest/2300
+END:VEVENT
+BEGIN:VEVENT
+UID:leetcode-cf224b623454dc8d@contest-calendar
+DTSTAMP:20261218T140451Z
+SUMMARY:Weekly Contest 534
+DTSTART:20261227T023000Z
+DTEND:20261227T040000Z
+DESCRIPTION:Platform: LeetCode\nLink: https://leetcode.com/contest/weekly-c
+ ontest-534
+URL:https://leetcode.com/contest/weekly-contest-534
+END:VEVENT
+BEGIN:VEVENT
+UID:atcoder-1cbfe739786a7bd7@contest-calendar
+DTSTAMP:20261218T140451Z
+SUMMARY:Ⓐ◉AtCoder Grand Contest 081
+DTSTART:20261227T120000Z
+DTEND:20261227T150000Z
+DESCRIPTION:Platform: AtCoder\nLink: https://atcoder.jp/contests/agc081
+URL:https://atcoder.jp/contests/agc081
+END:VEVENT
+BEGIN:VEVENT
+UID:codeforces-dc996a955475e3fd@contest-calendar
+DTSTAMP:20261218T140451Z
+SUMMARY:Good Bye 2026
+DTSTART:20261229T143500Z
+DTEND:20261229T173500Z
+DESCRIPTION:Platform: Codeforces\nLink: https://codeforces.com/contest/2301
+URL:https://codeforces.com/contest/2301
+END:VEVENT
+BEGIN:VEVENT
+UID:codechef-ddd0e9e93cf15c41@contest-calendar
+DTSTAMP:20261218T140451Z
+SUMMARY:Starters 271
+DTSTART:20261230T143000Z
+DTEND:20261230T163000Z
+DESCRIPTION:Platform: CodeChef\nLink: https://www.codechef.com/START271
+URL:https://www.codechef.com/START271
+END:VEVENT
+BEGIN:VEVENT
+UID:atcoder-2d957b91586959b0@contest-calendar
+DTSTAMP:20261218T140451Z
+SUMMARY:Ⓐ◉AtCoder Beginner Contest 491 (Promotion of Engineer Guild Fes
+ )
+DTSTART:20270102T120000Z
+DTEND:20270102T134000Z
+DESCRIPTION:Platform: AtCoder\nLink: https://atcoder.jp/contests/abc491
+URL:https://atcoder.jp/contests/abc491
+END:VEVENT
+BEGIN:VEVENT
+UID:leetcode-711e3fcc053344a0@contest-calendar
+DTSTAMP:20261218T140451Z
+SUMMARY:Biweekly Contest 199
+DTSTART:20270102T143000Z
+DTEND:20270102T160000Z
+DESCRIPTION:Platform: LeetCode\nLink: https://leetcode.com/contest/biweekly
+ -contest-199
+URL:https://leetcode.com/contest/biweekly-contest-199
+END:VEVENT
+BEGIN:VEVENT
+UID:codeforces-0d7c39dd91563bd8@contest-calendar
+DTSTAMP:20261218T140451Z
+SUMMARY:Hello 2027
+DTSTART:20270105T143500Z
+DTEND:20270105T173500Z
+DESCRIPTION:Platform: Codeforces\nLink: https://codeforces.com/contest/2306
+URL:https://codeforces.com/contest/2306
+END:VEVENT
+BEGIN:VEVENT
+UID:codechef-365774f479764f8b@contest-calendar
+DTSTAMP:20261218T140451Z
+SUMMARY:Starters 272
+DTSTART:20270106T143000Z
+DTEND:20270106T163000Z
+DESCRIPTION:Platform: CodeChef\nLink: https://www.codechef.com/START272
+URL:https://www.codechef.com/START272
+END:VEVENT
+BEGIN:VEVENT
+UID:codeforces-eaf20c6c621be8c8@contest-calendar
+DTSTAMP:20261218T140451Z
+SUMMARY:Codeforces Round (Div. 2)
+DTSTART:20270107T143500Z
+DTEND:20270107T163500Z
+DESCRIPTION:Platform: Codeforces\nLink: https://codeforces.com/contest/2307
+URL:https://codeforces.com/contest/2307
+END:VEVENT
+BEGIN:VEVENT
+UID:atcoder-5797371ae0fbc8c8@contest-calendar
+DTSTAMP:20261218T140451Z
+SUMMARY:Ⓐ◉AtCoder Beginner Contest 492 (Promotion of Engineer Guild Fes
+ )
+DTSTART:20270109T120000Z
+DTEND:20270109T134000Z
+DESCRIPTION:Platform: AtCoder\nLink: https://atcoder.jp/contests/abc492
+URL:https://atcoder.jp/contests/abc492
+END:VEVENT
+BEGIN:VEVENT
+UID:atcoder-e9579827a1262884@contest-calendar
+DTSTAMP:20261218T140451Z
+SUMMARY:Ⓐ◉ALGO ARTIS Programming Contest 2027 January（AtCoder Regular
+  Contest-- 235）
+DTSTART:20270110T120000Z
+DTEND:20270110T140000Z
+DESCRIPTION:Platform: AtCoder\nLink: https://atcoder.jp/contests/arc235
+URL:https://atcoder.jp/contests/arc235
+END:VEVENT
+BEGIN:VEVENT
+UID:atcoder-127a886689163e83@contest-calendar
+DTSTAMP:20261218T140451Z
+SUMMARY:Ⓐ◉AtCoder Grand Contest 082
+DTSTART:20270117T120000Z
+DTEND:20270117T150000Z
+DESCRIPTION:Platform: AtCoder\nLink: https://atcoder.jp/contests/agc082
+URL:https://atcoder.jp/contests/agc082
+END:VEVENT
+BEGIN:VEVENT
+UID:atcoder-93b9585d336cf3aa@contest-calendar
+DTSTAMP:20261218T140451Z
+SUMMARY:Ⓐ◉AtCoder Grand Contest 083
+DTSTART:20270124T120000Z
+DTEND:20270124T150000Z
+DESCRIPTION:Platform: AtCoder\nLink: https://atcoder.jp/contests/agc083
+URL:https://atcoder.jp/contests/agc083
+END:VEVENT
+BEGIN:VEVENT
+UID:atcoder-66222f3f5da37d4c@contest-calendar
+DTSTAMP:20261218T140451Z
+SUMMARY:Ⓗ◉The 4th Masters Championship-qual-
+DTSTART:20270228T040000Z
+DTEND:20270228T100000Z
+DESCRIPTION:Platform: AtCoder\nLink: https://atcoder.jp/contests/masters202
+ 7-qual
+URL:https://atcoder.jp/contests/masters2027-qual
+END:VEVENT
+END:VCALENDAR
