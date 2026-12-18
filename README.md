@@ -123,7 +123,7 @@ docker run -p 8000:8000 contest-calendar
 Subscribe to the calendar in your preferred application:
 
 ```
-https://your-domain.vercel.app/contests.ics
+https://contest-calender-ndxt.onrender.com/contests.ics
 ```
 
 | Application | Instructions |
@@ -265,7 +265,7 @@ flowchart TB
 | **Type Checking** | mypy | 1.7+ | Static type analysis |
 | **Pre-commit** | pre-commit | 3.6+ | Git hook automation |
 | **Container** | Docker | Multi-stage | Production images |
-| **Deployment** | Vercel | Native | Serverless deployment |
+| **Deployment** | Render | Native | Auto-deploys from `main` |
 
 ## Project Structure
 
@@ -280,7 +280,6 @@ contest-calendar/
 ├── requirements-dev.txt    # Development dependencies
 ├── pyproject.toml          # Tool configs (mypy, ruff, pytest)
 ├── .pre-commit-config.yaml # Pre-commit hooks
-├── vercel.json             # Vercel deployment configuration
 ├── Dockerfile              # Multi-stage container image
 ├── CHANGELOG.md            # Keep a Changelog format
 ├── version.txt             # Version marker (__version__ = "1.0.0")
@@ -349,21 +348,16 @@ All tests run with mocked HTTP clients — no external dependencies.
 
 ## Deployment
 
-### Vercel (Recommended)
+### Render (Current)
 
-```bash
-# Install Vercel CLI
-npm i -g vercel@latest
+The live service runs on Render as a Python web service connected to this repo. Every push to `main` deploys automatically.
 
-# Login and deploy
-vercel login
-vercel --prod
+1. In Render, create a **Web Service** from this GitHub repo.
+2. Build command: `pip install -r requirements.txt`
+3. Start command: `uvicorn main:app --host 0.0.0.0 --port $PORT`
+4. Optional environment variables: `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`
 
-# Add environment variables in Vercel Dashboard:
-# UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN
-```
-
-The `vercel.json` configures the Python runtime and routes all paths to `main.py`.
+On the free plan the instance spins down when idle, so the first request after a pause can take up to about 50 seconds.
 
 ### Docker (Any Platform)
 
@@ -389,7 +383,7 @@ docker run -d -p 8000:8000 \
 
 ### Other Platforms
 
-Any platform supporting ASGI: Fly.io, Render, Railway, AWS Lambda (via Mangum), Google Cloud Run, Azure Container Apps, etc.
+Any platform supporting ASGI: Fly.io, Railway, AWS Lambda (via Mangum), Google Cloud Run, Azure Container Apps, etc.
 
 ## Docker
 
@@ -439,27 +433,19 @@ curl http://localhost:8000/health
 | `lint` | Push/PR to main | Ruff check, Black check, mypy strict |
 | `test` | Push/PR to main | Unit tests with coverage upload to Codecov |
 | `integration` | Schedule / Manual | Live API integration tests (requires Upstash secrets) |
-| `deploy-preview` | PR opened/updated | Deploys Vercel preview, comments PR with URL |
-| `deploy-prod` | Push to main | Deploys to Vercel production |
 
-**Pipeline flow**:
-```
-Push/PR → lint + test (parallel) → deploy-preview (PR only)
-                                    ↓
-Push to main → lint + test → deploy-prod
-```
+**Pipeline flow**: Push/PR → lint + test (parallel). Deployment is handled by Render, which auto-deploys every push to `main`.
 
-Required secrets for deployment:
-- `VERCEL_TOKEN` — Vercel access token
-- `UPSTASH_REDIS_REST_URL` — For integration tests
-- `UPSTASH_REDIS_REST_TOKEN` — For integration tests
+Secrets (integration tests only):
+- `UPSTASH_REDIS_REST_URL`
+- `UPSTASH_REDIS_REST_TOKEN`
 
 ## Limitations
 
 | Limitation | Status | Details |
 |------------|--------|---------|
-| **Timezone parameter ignored** | Known | The `timezone` query param is accepted but not applied to ICS output. All timestamps are UTC. |
-| **No persistent cache without Upstash** | By design | In-memory cache is lost on cold starts (Vercel) or container restarts. |
+| **Timezone is a display hint** | By design | Event times are always UTC; a valid `timezone` param is written as `X-WR-TIMEZONE`, and an unknown one returns 400. |
+| **No persistent cache without Upstash** | By design | In-memory cache is lost on spin-downs (Render free plan) or container restarts. |
 | **AtCoder HTML scraping** | Fragile | No official public API; relies on page structure. May break on site changes. |
 | **HackerEarth endpoint** | Unofficial | Uses Chrome extension API (`/chrome-extension/events/`). Not officially documented. |
 | **In-memory rate limiting** | Per-instance | Not shared across workers/instances. Use external rate limiter for scaled deployments. |
@@ -480,10 +466,10 @@ Required secrets for deployment:
 - [x] Structured JSON logging with correlation IDs
 - [x] Security headers middleware
 - [x] Pydantic Settings configuration
-- [x] Comprehensive test suite (13 tests)
+- [x] Comprehensive test suite (31 tests)
 - [x] GitHub Actions CI/CD pipeline
 - [x] Docker support with multi-stage build
-- [x] Vercel deployment configuration
+- [x] Render deployment (auto-deploy from `main`)
 - [x] Web UI at `/calendar`
 - [x] Health checks with dependency verification
 
@@ -546,5 +532,5 @@ MIT License — see [LICENSE](LICENSE) for details.
 
 - **Platform APIs**: Codeforces, AtCoder, LeetCode, CodeChef, HackerEarth
 - **Upstash** for serverless Redis
-- **Vercel** for hosting
+- **Render** for hosting
 - **FastAPI**, **Pydantic**, **httpx**, **tenacity**, **BeautifulSoup4** — excellent libraries that make this possible
