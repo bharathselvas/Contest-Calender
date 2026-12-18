@@ -106,7 +106,7 @@ class TestFetchers:
             ],
         }
         mock_resp.raise_for_status = MagicMock()
-        mock_client.get.return_value = mock_resp
+        mock_client.request.return_value = mock_resp
 
         result = await fetch_cf()
         assert len(result) == 1
@@ -118,7 +118,7 @@ class TestFetchers:
         mock_resp = MagicMock()
         mock_resp.json.return_value = {"status": "FAILED"}
         mock_resp.raise_for_status = MagicMock()
-        mock_client.get.return_value = mock_resp
+        mock_client.request.return_value = mock_resp
 
         result = await fetch_cf()
         assert result == []
@@ -146,7 +146,7 @@ class TestFetchers:
             }
         }
         mock_resp.raise_for_status = MagicMock()
-        mock_client.post.return_value = mock_resp
+        mock_client.request.return_value = mock_resp
 
         result = await fetch_lc()
         assert len(result) == 1
@@ -166,7 +166,7 @@ class TestFetchers:
             ]
         }
         mock_resp.raise_for_status = MagicMock()
-        mock_client.get.return_value = mock_resp
+        mock_client.request.return_value = mock_resp
 
         result = await fetch_cc()
         assert len(result) == 1
@@ -195,7 +195,7 @@ class TestFetchers:
             ]
         }
         mock_resp.raise_for_status = MagicMock()
-        mock_client.get.return_value = mock_resp
+        mock_client.request.return_value = mock_resp
 
         result = await fetch_he()
         assert len(result) == 1
@@ -216,9 +216,141 @@ class TestFetchers:
         mock_resp = MagicMock()
         mock_resp.text = html
         mock_resp.raise_for_status = MagicMock()
-        mock_client.get.return_value = mock_resp
+        mock_client.request.return_value = mock_resp
 
         result = await fetch_ac()
         assert len(result) == 1
         assert result[0]["title"] == "ABC 123"
         assert result[0]["duration"] == TWO_HOURS
+
+
+def _resp(payload):
+    resp = MagicMock()
+    resp.json.return_value = payload
+    resp.raise_for_status = MagicMock()
+    return resp
+
+
+class TestICSRegressions:
+    def _contest(self, **kw):
+        base = {
+            "title": "Round",
+            "start_time": 1700000000,
+            "duration": TWO_HOURS,
+            "platform": "Codeforces",
+            "url": "https://codeforces.com/contest/1",
+        }
+        base.update(kw)
+        return base
+
+    def test_description_has_real_newline_escape(self):
+        ics = generate_ics([self._contest()])
+        line = next(ln for ln in ics.split("\r\n") if ln.startswith("DESCRIPTION:"))
+        assert "\\nLink" in line
+        assert "\\\\n" not in line
+
+    def test_simultaneous_contests_get_distinct_uids(self):
+        a = self._contest(title="Div. 1", url="https://codeforces.com/contest/1")
+        b = self._contest(title="Div. 2", url="https://codeforces.com/contest/2")
+        uids = [
+            ln for ln in generate_ics([a, b]).split("\r\n") if ln.startswith("UID:")
+        ]
+        assert len(set(uids)) == 2
+
+    def test_long_lines_are_folded(self):
+        ics = generate_ics([self._contest(title="é" * 100)])
+        for line in ics.split("\r\n"):
+            assert len(line.encode("utf-8")) <= 75
+        assert "\r\n " in ics
+
+    def test_timezone_written(self):
+        assert "X-WR-TIMEZONE:Asia/Kolkata" in generate_ics([], "Asia/Kolkata")
+        assert "X-WR-TIMEZONE" not in generate_ics([], "Not/AZone")
+
+
+class TestFetcherRobustness:
+    @pytest.fixture
+    def mock_client(self):
+        with patch("httpx.AsyncClient") as mock:
+            client = AsyncMock()
+            mock.return_value.__aenter__.return_value = client
+            yield client
+
+    @pytest.mark.asyncio
+    async def test_codechef_skips_bad_entry(self, mock_client):
+        mock_client.request.return_value = _resp(
+            {
+                "future_contests": [
+                    {
+                        "contest_name": "Bad",
+                        "contest_code": "B",
+                        "contest_start_date_iso": "not-a-date",
+                        "contest_end_date_iso": "2024-01-15T12:00:00Z",
+                    },
+                    {
+                        "contest_name": "Missing code",
+                        "contest_start_date_iso": "2024-01-15T10:00:00Z",
+                        "contest_end_date_iso": "2024-01-15T12:00:00Z",
+                    },
+                    {
+                        "contest_name": "Good",
+                        "contest_code": "G",
+                        "contest_start_date_iso": "2024-01-15T10:00:00Z",
+                        "contest_end_date_iso": "2024-01-15T12:00:00Z",
+                    },
+                ]
+            }
+        )
+        result = await fetch_cc()
+        assert [c["title"] for c in result] == ["Good"]
+
+    @pytest.mark.asyncio
+    async def test_hackerearth_skips_bad_entry(self, mock_client):
+        mock_client.request.return_value = _resp(
+            {
+                "response": [
+                    {
+                        "title": "Bad",
+                        "status": "UPCOMING",
+                        "start_tz": "garbage",
+                        "end_tz": "2024-01-15 12:00:00+05:30",
+                        "url": "https://he.com/1",
+                    },
+                    {
+                        "title": "Good",
+                        "status": "UPCOMING",
+                        "start_tz": "2024-01-15 10:00:00+05:30",
+                        "end_tz": "2024-01-15 12:00:00+05:30",
+                        "url": "https://he.com/2",
+                    },
+                ]
+            }
+        )
+        result = await fetch_he()
+        assert [c["title"] for c in result] == ["Good"]
+
+    @pytest.mark.asyncio
+    async def test_leetcode_null_data(self, mock_client):
+        mock_client.request.return_value = _resp({"data": None, "errors": ["x"]})
+        assert await fetch_lc() == []
+
+
+class TestRetryPolicy:
+    def _status_error(self, code):
+        import httpx
+
+        req = httpx.Request("GET", "https://x")
+        return httpx.HTTPStatusError(
+            "e", request=req, response=httpx.Response(code, request=req)
+        )
+
+    def test_retryable(self):
+        import httpx
+
+        from fetchers._http import _is_retryable
+
+        assert _is_retryable(httpx.ConnectError("x"))
+        assert _is_retryable(self._status_error(503))
+        assert _is_retryable(self._status_error(429))
+        assert not _is_retryable(self._status_error(404))
+        assert not _is_retryable(ValueError())
