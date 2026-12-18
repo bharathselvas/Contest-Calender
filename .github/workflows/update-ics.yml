@@ -1,0 +1,53 @@
+name: Update static .ics
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-ics
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and publish contests.ics
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Build calendar
+        env:
+          LOG_FORMAT: text
+        run: python scripts/build_ics.py "$RUNNER_TEMP/contests.ics"
+      - name: Publish to the calendar branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin calendar >/dev/null; then
+            git fetch --depth=1 origin calendar
+            git switch -C calendar FETCH_HEAD
+          else
+            git switch --orphan calendar
+            git rm -rfq . || true
+          fi
+          git clean -fdxq
+          strip() { grep -v '^DTSTAMP:' "$1" 2>/dev/null || true; }
+          if [ -f contests.ics ] && [ "$(strip contests.ics)" = "$(strip "$RUNNER_TEMP/contests.ics")" ]; then
+            echo "No contest changes; nothing to commit."
+            exit 0
+          fi
+          cp "$RUNNER_TEMP/contests.ics" contests.ics
+          git add contests.ics
+          git commit -q -m "Update contests.ics ($(grep -c '^BEGIN:VEVENT' contests.ics) contests)"
+          git push origin calendar
